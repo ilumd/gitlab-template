@@ -1,0 +1,66 @@
+# The ilumd docs check for GitLab CI (jobs 1 and 2 of the ilumd docs pack). MIT licence.
+#
+# Include it in .gitlab-ci.yml, pinned to a release tag and its sha256 (`ilumd-docs init --ci gitlab` writes this):
+#
+#   include:
+#     - remote: "https://raw.githubusercontent.com/ilumd/gitlab-template/v0.1.0/ilumd-docs.gitlab-ci.yml"
+#       integrity: "sha256-…"
+#
+# ilumd-docs:merge-request  every merge request: checks the docs it changes, and warns when it changes code a doc's
+#                           `covers` names without touching that doc. The findings show in the merge request's code
+#                           quality widget and in the job log. Only problems not in .ilumd-docs/baseline.json count.
+# ilumd-docs:scheduled      a pipeline schedule (CI/CD > Schedules, for example weekly): the whole repository, in the
+#                           job log and the pipeline's code quality report. Set ILUMD_DOCS_SCHEDULED to "false" on a
+#                           schedule that shouldn't run it.
+#
+# Both warn and pass. To fail on problems at `error` in .ilumd-docs.yml, set ILUMD_DOCS_ARGS to "--strict".
+# No AI, no telemetry; the jobs download the ilumd-docs package from npm and nothing else.
+
+.ilumd-docs:
+  image: $ILUMD_DOCS_IMAGE
+  stage: test
+  needs: []
+  interruptible: true
+  variables:
+    ILUMD_DOCS_VERSION: "0.1.0"
+    ILUMD_DOCS_IMAGE: "node:22-bookworm"
+    ILUMD_DOCS_ARGS: ""
+    npm_config_update_notifier: "false"
+    npm_config_fund: "false"
+  artifacts:
+    when: always
+    expire_in: 1 week
+    reports:
+      codequality: gl-code-quality-report.json
+
+ilumd-docs:merge-request:
+  extends: .ilumd-docs
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+  variables:
+    # The whole history: the check compares the merge request with its target and reads its commits' trailers.
+    GIT_DEPTH: "0"
+  script:
+    - git fetch --no-tags origin "+refs/heads/$CI_MERGE_REQUEST_TARGET_BRANCH_NAME:refs/remotes/origin/$CI_MERGE_REQUEST_TARGET_BRANCH_NAME"
+    - |
+      set --
+      # Split the labels on commas only: no globbing, so a label like `*` stays a label.
+      set -f
+      IFS=','
+      for label in $CI_MERGE_REQUEST_LABELS; do set -- "$@" --label "$label"; done
+      unset IFS
+      set +f
+      # A draft, or a merge request from a fork, isn't judged by the code-changed rule (plan e.4a).
+      if [ "$CI_MERGE_REQUEST_DRAFT" = "true" ] || [ "$CI_MERGE_REQUEST_SOURCE_PROJECT_ID" != "$CI_MERGE_REQUEST_PROJECT_ID" ]; then
+        set -- "$@" --off docs/code-changed-without-doc
+      fi
+      npx --yes "ilumd-docs@$ILUMD_DOCS_VERSION" check --changed "origin/$CI_MERGE_REQUEST_TARGET_BRANCH_NAME" "$@" --format codequality > gl-code-quality-report.json
+      npx --yes "ilumd-docs@$ILUMD_DOCS_VERSION" check --changed "origin/$CI_MERGE_REQUEST_TARGET_BRANCH_NAME" "$@" $ILUMD_DOCS_ARGS
+
+ilumd-docs:scheduled:
+  extends: .ilumd-docs
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule" && $ILUMD_DOCS_SCHEDULED != "false"
+  script:
+    - npx --yes "ilumd-docs@$ILUMD_DOCS_VERSION" check --format codequality > gl-code-quality-report.json
+    - npx --yes "ilumd-docs@$ILUMD_DOCS_VERSION" check $ILUMD_DOCS_ARGS
