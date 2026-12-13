@@ -3,7 +3,7 @@
 # Include it in .gitlab-ci.yml, pinned to a release tag and its sha256 (`ilumd-docs init --ci gitlab` writes this):
 #
 #   include:
-#     - remote: "https://raw.githubusercontent.com/ilumd/gitlab-template/v0.1.1/ilumd-docs.gitlab-ci.yml"
+#     - remote: "https://raw.githubusercontent.com/ilumd/gitlab-template/v0.1.2/ilumd-docs.gitlab-ci.yml"
 #       integrity: "sha256-…"
 #
 # ilumd-docs:merge-request  every merge request: checks the docs it changes, and warns when it changes code a doc's
@@ -22,7 +22,7 @@
   needs: []
   interruptible: true
   variables:
-    ILUMD_DOCS_VERSION: "0.1.1"
+    ILUMD_DOCS_VERSION: "0.1.2"
     ILUMD_DOCS_IMAGE: "node:22-bookworm"
     ILUMD_DOCS_ARGS: ""
     npm_config_update_notifier: "false"

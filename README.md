@@ -13,7 +13,7 @@ Run `npx ilumd-docs init --ci gitlab`, or add the include by hand, pinned to a r
 
 ```yaml
 include:
-  - remote: "https://raw.githubusercontent.com/ilumd/gitlab-template/v0.1.1/ilumd-docs.gitlab-ci.yml"
+  - remote: "https://raw.githubusercontent.com/ilumd/gitlab-template/v0.1.2/ilumd-docs.gitlab-ci.yml"
     integrity: "sha256-<the release's digest>"
 ```
 
